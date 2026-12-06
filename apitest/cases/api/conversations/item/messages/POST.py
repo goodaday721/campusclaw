@@ -21,6 +21,17 @@ def skip_if(ctx):
 
 
 def check(resp, ctx):
+    # 未配置对话网关时（CI 不注入外部密钥），正确行为是 503 且不落库；
+    # 配置了密钥时走完整的流式断言。两条路径都算本用例通过。
+    if resp.status_code == 503:
+        assert "error" in resp.json(), resp.text[:200]
+        after = db_query_one(
+            "SELECT COUNT(*) AS n FROM messages WHERE conversation_id = %s",
+            (ctx["conversation_id"],),
+        )["n"]
+        assert after == ctx["msg_before"], f"503 却写入了消息：{ctx['msg_before']} -> {after}"
+        return
+
     assert resp.status_code == 200, f"status {resp.status_code}: {resp.text[:200]}"
     assert resp.headers["Content-Type"].startswith(
         "text/event-stream"
