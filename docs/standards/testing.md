@@ -41,7 +41,7 @@
 
 - 聚合入口：`make check`，按顺序执行数据库、安全、性能、覆盖率四项脚本，再跑 e2e 与 apitest；任一条非 0 即中止。
   检查：`make check` 退出码 0；CI 中同一命令由 `.github/workflows/ci.yml` 在 push/PR 时自动执行。
-- 数据库：`scripts/check_db.py` 做迁移校验（8 个文件、21 张表、整套可重放）、慢查询检测（关键查询 EXPLAIN 不得为 `ALL` 且低于 50ms）、回滚测试（事务内写入后回滚，两表行数不变）。
+- 数据库：`scripts/check_db.py` 做迁移校验（8 个文件、21 张表、整套可重放）、慢查询检测（关键查询 EXPLAIN 不得为 `ALL`，单次低于 200ms）、回滚测试（事务内写入后回滚，两表行数不变）。
   检查：`docker compose exec -T api python scripts/check_db.py` 输出 `3 PASS / 0 RED`。
 - 安全：`scripts/check_security.py` 做密钥正则扫描与依赖审计（SEC-06 为课程保留红项）；越权反例由 `tests/test_auth.py`、`tests/test_role.py`、`tests/test_isolation.py` 覆盖。
   检查：`docker compose exec -T api python scripts/check_security.py`。

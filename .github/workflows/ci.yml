@@ -12,10 +12,12 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      PYTHONUNBUFFERED: "1"
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: 确认 Docker 可用
         run: docker compose version
@@ -24,9 +26,24 @@ jobs:
       - name: 一键启动六服务
         run: sh scripts/bootstrap.sh
 
-      # 七类核查：数据库 / 安全 / 性能 / 公共函数覆盖率 + 单元 + 场景 + 接口。
-      - name: 跑七类核查
-        run: make check
+      # 以下六步与 make check 等价，拆开是为了在 GitHub 页面上逐类看到结果。
+      - name: 数据库核查（迁移 / 慢查询 / 回滚）
+        run: docker compose exec -T api python scripts/check_db.py
+
+      - name: 安全核查（密钥扫描 / 依赖审计 / 越权反例）
+        run: docker compose exec -T api python scripts/check_security.py
+
+      - name: 性能压测（P95 阈值门禁）
+        run: docker compose exec -T api python scripts/bench.py
+
+      - name: 单元测试与覆盖率（阈值 80%）
+        run: docker compose exec -T api python -m pytest -q --cov=app --cov-fail-under=80
+
+      - name: 场景回归（e2e）
+        run: docker compose exec -T api python e2e_test.py
+
+      - name: 接口回归（apitest）
+        run: docker compose exec -T api python apitest/run_all.py
 
       - name: 收集报告
         if: always()

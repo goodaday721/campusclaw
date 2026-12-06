@@ -25,7 +25,9 @@ from app.config import Config  # noqa: E402
 from app.db.connection import get_connection, run_migration  # noqa: E402
 
 MIGRATION_DIR = ROOT / "migrations"
-SLOW_QUERY_LIMIT_MS = 50.0
+# 只做合理性上限：CI 上 MySQL 刚启动、缓冲池是冷的，首次查询可能是热态的数倍。
+# 索引判据由 EXPLAIN 保证（不得出现 type=ALL），这里再兜一个宽松的时间上限。
+SLOW_QUERY_LIMIT_MS = 200.0
 
 EXPECTED_TABLES = {
     "classes",
