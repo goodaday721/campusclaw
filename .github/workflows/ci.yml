@@ -1,0 +1,48 @@
+name: 门禁
+
+# 每次 push / PR 自动在 GitHub 的机器上跑完整核查，结果直接显示在提交旁边，
+# 老师无需 clone、无需本地 Docker，点开 Actions 就能看到七类核查的日志。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 确认 Docker 可用
+        run: docker compose version
+
+      # 缺 .env 时自动生成随机密钥，构建六服务并等到 /health/ready 通过。
+      - name: 一键启动六服务
+        run: sh scripts/bootstrap.sh
+
+      # 七类核查：数据库 / 安全 / 性能 / 公共函数覆盖率 + 单元 + 场景 + 接口。
+      - name: 跑七类核查
+        run: make check
+
+      - name: 收集报告
+        if: always()
+        run: |
+          mkdir -p artifacts
+          docker compose cp api:/app/reports/bench.md artifacts/ 2>/dev/null || true
+          docker compose cp api:/app/apitest/report.html artifacts/ 2>/dev/null || true
+
+      - name: 上传报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-reports
+          path: artifacts
+          if-no-files-found: warn
+
+      - name: 失败时导出 api 日志
+        if: failure()
+        run: docker compose logs --tail=200 api

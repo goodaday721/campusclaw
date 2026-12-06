@@ -37,6 +37,19 @@
 - 网关与 MCP 全部用离线 fake，测试不得发外网请求。
   检查：`tests/conftest.py` 的 `_fake_embed_texts`、`mcp_client_spy`、`chat_with_tools_spy`；`grep -rn "api_key" tests/` 无真实密钥。
 
+## 七类核查入口（答辩与 CI）
+
+- 聚合入口：`make check`，按顺序执行数据库、安全、性能、覆盖率四项脚本，再跑 e2e 与 apitest；任一条非 0 即中止。
+  检查：`make check` 退出码 0；CI 中同一命令由 `.github/workflows/ci.yml` 在 push/PR 时自动执行。
+- 数据库：`scripts/check_db.py` 做迁移校验（8 个文件、21 张表、整套可重放）、慢查询检测（关键查询 EXPLAIN 不得为 `ALL` 且低于 50ms）、回滚测试（事务内写入后回滚，两表行数不变）。
+  检查：`docker compose exec -T api python scripts/check_db.py` 输出 `3 PASS / 0 RED`。
+- 安全：`scripts/check_security.py` 做密钥正则扫描与依赖审计（SEC-06 为课程保留红项）；越权反例由 `tests/test_auth.py`、`tests/test_role.py`、`tests/test_isolation.py` 覆盖。
+  检查：`docker compose exec -T api python scripts/check_security.py`。
+- 性能：`scripts/bench.py` 以 8 并发打关键词检索（不调模型），P95 阈值 500ms、失败率 0，结果写入 `reports/bench.md`。
+  检查：`docker compose exec -T api python scripts/bench.py`；报告中的 P95 与失败率均为 PASS。
+- 覆盖率：`make coverage` 用 `pytest-cov` 统计 `app/`，低于 `COVERAGE_MIN`（Makefile 变量）即失败。
+  检查：`docker compose exec -T api python -m pytest -q --cov=app --cov-fail-under=$(COVERAGE_MIN)`。
+
 ## 一键运行
 
 - 聚合入口：`make verify`（依次执行下面三条，任一条非 0 即中止）。

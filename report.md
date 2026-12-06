@@ -35,15 +35,17 @@ CampusClaw 面向高校课程的教师与助教，解决大班作业批改与答
 
 - 七类核查清单位置：`AGENTS.md` 为入口，`docs/standards/backend.md`、`docs/standards/security.md`、`docs/standards/testing.md`、`docs/standards/ai.md`、`docs/standards/ops.md`、`docs/standards/review.md` 分文件细化。每类的核查问题与检查手段如下：
 
-| 类 | 核查问题 | 检查手段 |
+| 类 | 核查问题 | 检查手段（脚本 + 判据） |
 |---|---|---|
-| 接口入口 | 参数校验、状态码、错误返回是否齐 | `pytest tests/` 接口用例 + `apitest/run_all.py` 用例目录断言 |
-| 业务逻辑 | 状态流转与分支是否符合规约场景 | AI 自审对照 `openspec/specs/*/spec.md` + 场景用例 |
-| 数据库 | 事务边界、索引、慢查询 | `reports/risk-transaction.md` 停 worker 实测 + 迁移脚本可重入检查 |
-| 公共函数 | 边界值与空值是否处理 | `pytest tests/test_chunking.py` 等单元测试 + 覆盖率门禁 |
-| 错误处理 | 错误码与降级路径是否完整 | 401/403/404/413/415/503 全覆盖用例 + 500 兜底不含内部细节 |
-| 安全 | 越权、注入、密钥与依赖 | `scripts/check_security.py`（SEC-01~SEC-07）+ `reports/security-precheck.md` |
-| 性能 | 并发下的表现 | `reports/risk-concurrency.md` 8 并发实测 + worker `FOR UPDATE SKIP LOCKED` |
+| 接口入口 | 参数校验、状态码、错误返回是否齐 | `apitest/run_all.py` 33 个接口脚本经 Nginx 真链路；判据：非法参数 400、未登录 401、跨班资源 404 |
+| 业务逻辑 | 状态流转与分支是否符合规约场景 | `e2e_test.py` 82 项场景回归 + `pytest tests/`；判据：每条规约场景都有对应用例且为绿 |
+| 数据库 | 事务边界、索引、慢查询 | `scripts/check_db.py`；判据：8 个迁移 / 21 张表齐全且可重放、5 条热路径 EXPLAIN 无 `ALL`、事务写入后回滚两表行数不变 |
+| 公共函数 | 边界值与空值是否处理 | `pytest --cov=app --cov-fail-under=80` + `tests/test_chunking.py` 等单元测试；判据：覆盖率 86% 达标、空值与边界均有用例 |
+| 错误处理 | 错误码与降级路径是否完整 | `pytest tests/test_retrieval.py`、`tests/test_grading.py` 故障注入用例；判据：401/403/404/413/415/503 全覆盖、网关失败走重试与降级 |
+| 安全 | 越权、注入、密钥与依赖 | `scripts/check_security.py` + `tests/test_auth.py`、`tests/test_role.py`、`tests/test_isolation.py`；判据：密钥扫描 0 命中、越权反例全绿，依赖审计为课程保留红项 |
+| 性能 | 并发下的表现 | `scripts/bench.py`（8 并发 × 40 次关键词检索）；判据：P95 ≤ 500ms、失败率 0，报告在 `reports/bench.md` |
+
+一键执行：`make check`（本地）与 `.github/workflows/ci.yml`（push/PR 自动跑，GitHub Actions 页可看结果）。
 
 ---
 
@@ -79,13 +81,17 @@ CampusClaw 面向高校课程的教师与助教，解决大班作业批改与答
 - **验证命令**：
 
 ```bash
-# 三条门禁（review-01.md 记录全绿）
-docker compose exec -T api python -m pytest -q            # 155 passed
+# 三条基础门禁
+docker compose exec -T api python -m pytest -q            # 210 passed
+docker compose exec -T api python -m pytest -q --cov=app  # 覆盖率 86%（门禁阈值 80%）
 docker compose exec -T api python e2e_test.py              # 82 passed
 docker compose exec -T api python apitest/run_all.py       # 33 passed
 
-# 安全自检（SEC-05 绿，SEC-06/07 登记为红项）
-docker compose exec -T api python scripts/check_security.py
+# 七类核查（数据库 / 安全 / 性能 / 覆盖率 + 上面三层测试）
+make check
+docker compose exec -T api python scripts/check_db.py       # 3 PASS / 0 RED
+docker compose exec -T api python scripts/check_security.py # SEC-05 PASS，SEC-06 保留红项
+docker compose exec -T api python scripts/bench.py          # P95 74.7ms，123 req/s，失败率 0
 
 # OpenSpec 合规
 openspec validate --all --strict --no-interactive          # 0 failed

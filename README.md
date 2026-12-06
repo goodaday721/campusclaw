@@ -36,6 +36,12 @@ docker compose ps
 
 # 提交前门禁（pytest + e2e + apitest，三条全绿才合并）
 make verify
+
+# 七类核查（答辩与 CI 用，覆盖数据库/安全/性能/覆盖率 + 三层测试）
+make check
+
+# push 到 GitHub 后由 Actions 自动执行同一套（.github/workflows/ci.yml），
+# 结果直接显示在提交旁，点开仓库 Actions 页即可查看每次运行的日志与报告。
 ```
 
 自动完成的部分：建表迁移、种子数据、切片回填、MySQL 就绪重试；`EMBED_API_KEY` / `CHAT_API_KEY`
