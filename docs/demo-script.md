@@ -260,7 +260,7 @@ docker compose exec -T api python scripts/check_security.py
 
 ### 12. 接口文档怎么介绍
 
-别说一个个接口，只说结构：一共 27 个路径、37 个操作，分成 8 组——认证、材料、检索问答、助手配置、会话、MCP、作业、系统。四个动词意思全站统一：GET 读、POST 建或触发、PUT 整体替换、DELETE 删。错误统一返回 `{"error": "..."}`。
+别说一个个接口，只说结构：一共 32 个路径、42 个操作，分成 8 组——认证、材料、检索问答、助手配置、会话、MCP、作业、系统。四个动词意思全站统一：GET 读、POST 建或触发、PUT 整体替换、DELETE 删。错误统一返回 `{"error": "..."}`。
 
 要说明的用途：一是说明书，别人对接不用问；二是不写代码就能试，刚才那几个 401/403/404 就是这么点的；三是接口清单，少一个就说明文档没写完。
 
@@ -272,7 +272,35 @@ docker compose exec -T api python scripts/check_security.py
 docker compose exec -T api python -m pytest -q
 ```
 
-要看到 209 个用例全部通过。说明：这套测试用离线的假模型网关，不消耗额度；另外两条打真实网关的 e2e（82 项）和 apitest（33 项）刚才已经跑过，三条都绿。
+要看到 210 个用例全部通过。说明：这套测试用离线的假模型网关，不消耗额度；另外两条打真实网关的 e2e（82 项）和 apitest（33 项）刚才已经跑过，三条都绿。
+
+想一次跑完七类核查用 `make check`；单类秒级命令见下一节。
+
+---
+
+### 14. GitHub Actions 门禁（七类核查）
+
+打开 https://github.com/goodaday721/campusclaw/actions ，点左侧「门禁」，选最新一条带绿勾的记录，再点进去展开 `verify` 的步骤列表。
+
+要看到六步各自的数字：
+
+| 步骤 | 数字 |
+|---|---|
+| 数据库核查（迁移 / 慢查询 / 回滚） | `3 PASS / 0 RED` |
+| 安全核查（密钥扫描 / 依赖审计 / 越权反例） | SEC-05 `PASS`，SEC-06 红（课程保留项） |
+| 性能压测（P95 阈值门禁） | P95 74.7ms，失败率 0 |
+| 单元测试与覆盖率（阈值 80%） | `210 passed`，86% |
+| 场景回归（e2e） | `82 passed` |
+| 接口回归（apitest） | `33 passed` |
+
+要说明的：每次 push 自动在 GitHub 的机器上跑，老师不用 clone；报告从页面底部 Artifacts 下载 `verify-reports`（含 `bench.md` 和接口测试 `report.html`）。最后一步显示 skipped 是因为它带 `if: failure()`，只在失败时导出容器日志。
+
+想现场证明“自己能跑”，敲两条秒级命令：
+
+```powershell
+docker compose exec -T api python scripts/check_db.py        # 3 PASS / 0 RED
+docker compose exec -T api python scripts/check_security.py  # SEC-05 PASS
+```
 
 ---
 

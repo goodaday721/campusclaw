@@ -2,10 +2,11 @@
 
 - 项目：CampusClaw——课程作业批改与答疑系统
 - 成员与分工：（按实际情况填写）
-- 仓库地址：（git 仓库地址）
-- 使用的 Harness：（如 Cursor / Trae）
+- 仓库地址：https://github.com/goodaday721/campusclaw
+- 使用的 Harness：Trae（IDE 内 Agent，模型按实际填写）
 - 支撑记录目录：`reports/`（评审记录、三查记录、安全基线）
-- 提交日期：2026-11-11
+- 演示录屏：（网盘下载地址，提交前填写）
+- 提交日期：2026-12-08
 
 ---
 
@@ -31,7 +32,7 @@ CampusClaw 面向高校课程的教师与助教，解决大班作业批改与答
 | `app/routes/api_audit.py` + `app/services/audit.py` | 审计七列落库与班级隔离查询（SEC-07 转绿） |
 | `app/repositories/` 全目录 | 13 个仓储模块，SQL 全参数化、按 id 读取带 `class_id` 作用域 |
 
-- 使用的 Harness：Cursor（模型 Claude）/ Trae（按实际填写）
+- 使用的 Harness：Trae（IDE 内 Agent，模型按实际填写）
 
 - 七类核查清单位置：`AGENTS.md` 为入口，`docs/standards/backend.md`、`docs/standards/security.md`、`docs/standards/testing.md`、`docs/standards/ai.md`、`docs/standards/ops.md`、`docs/standards/review.md` 分文件细化。每类的核查问题与检查手段如下：
 
@@ -66,9 +67,32 @@ CampusClaw 面向高校课程的教师与助教，解决大班作业批改与答
 
 - **并发**（脚本）：对同一份提交并发投递 8 次，断言 `jobs` 表 `dedupe_key='grade:<submission_id>'` 唯一约束生效、只产生一条提交、一个任务。结果：所有请求返回 202；提交 1 条、任务 1 条；worker 只批改一次，最终提交只有一份结果。用例挂进 `pytest` 常驻。记录：`reports/risk-concurrency.md`
 
+  复跑命令：
+
+  ```bash
+  docker compose exec -T api python -m pytest \
+    tests/test_grading.py::TestSubmissionsAPI::test_resubmit_is_idempotent -v
+  ```
+
 - **事务**（脚本）：故障注入用例——停 worker 让学生提交，断言不会出现「有提交无任务」的孤儿数据；重启 worker 后任务被恰好处理一次。结果：`submissions` 与 `jobs` 同事务写入，中断后回滚一致；重放用例（`test_replayed_job_keeps_first_result`）验证结果只写一次。记录：`reports/risk-transaction.md`
 
+  复跑命令：
+
+  ```bash
+  docker compose exec -T api python -m pytest \
+    tests/test_grading.py::TestSubmissionsAPI::test_student_submit_202_and_task \
+    tests/test_grading.py::TestWorker::test_replayed_job_keeps_first_result \
+    tests/test_grading.py::TestWorker::test_stale_running_job_is_requeued -v
+  ```
+
 - **权限**（脚本）：用 B 班账号读 A 班作业 → 404；学生 `POST /api/assignments` → 403；未带令牌调 `/materials` → 401。结果：跨班查询返回 404（与不存在同构），学生越权写返回 403，未登录返回 401；用例常驻回归。记录：`reports/risk-authz.md`
+
+  复跑命令：
+
+  ```bash
+  docker compose exec -T api python -m pytest \
+    tests/test_auth.py tests/test_role.py tests/test_isolation.py -v
+  ```
 
 三条全部由脚本复跑，人工只在设计用例时确认判据本身（要断言什么），不逐段读代码；判据确认后固化成用例，之后每次提交都自动执行。
 
@@ -83,7 +107,7 @@ CampusClaw 面向高校课程的教师与助教，解决大班作业批改与答
 ```bash
 # 三条基础门禁
 docker compose exec -T api python -m pytest -q            # 210 passed
-docker compose exec -T api python -m pytest -q --cov=app  # 覆盖率 86%（门禁阈值 80%）
+docker compose exec -T api python -m pytest -q --cov=app --cov-fail-under=80  # 覆盖率 86%（门禁阈值 80%）
 docker compose exec -T api python e2e_test.py              # 82 passed
 docker compose exec -T api python apitest/run_all.py       # 33 passed
 
@@ -96,6 +120,8 @@ docker compose exec -T api python scripts/bench.py          # P95 74.7ms，123 r
 # OpenSpec 合规
 openspec validate --all --strict --no-interactive          # 0 failed
 ```
+
+- **门禁拦截记录**：GitHub Actions 上被门禁挡下过两次——提交 `910b924`（单元测试与覆盖率之前的核查失败）与 `3b8e20e`（接口回归 apitest：无模型密钥环境下两条 SSE 用例错误断言 200），均未合入主干；修复后 `7fb2e26` 全绿，证据是仓库 Actions 页的三条运行记录（https://github.com/goodaday721/campusclaw/actions）。本地亦有首版为红的记录：`reports/review-01.md`（幂等键冲突 → 500，改 upsert 后转绿）、`reports/risk-transaction.md`（自动批改覆盖教师改分，加 `score_source` 判定后转绿）。
 
 - **部署环境**：`docker compose up --build -d` 拉起 web(api) + api(Flask) + db(MySQL 8.0) + qdrant(v1.12.1) + mcp-demo(自建工具服务器) + worker(异步批改) 六服务；仅 web 映射宿主机端口 `${WEB_PORT:-8080}:80`，其余全在内网。数据落在 named volume `mysql_data`、`qdrant_data` 与宿主机 `./uploads`。
 
