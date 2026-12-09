@@ -12,7 +12,11 @@
 # 覆盖率阈值：低于该百分比即失败（实测 86%，留 6 个点余量）。
 COVERAGE_MIN ?= 80
 
-.PHONY: up verify check check-db check-security bench coverage
+.PHONY: help up verify check check-db check-security bench coverage
+
+# 列出可用入口（默认目标，直接敲 make 即可看到）。
+help:
+	@grep -E '^#   make ' Makefile | sed 's/^#   //'
 
 up:
 	sh scripts/bootstrap.sh

@@ -8,6 +8,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# 同一分支连续 push 时取消上一轮未完成的运行，避免排队等旧结果。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest

@@ -12,6 +12,7 @@
   - 失败率 <= BENCH_MAX_ERROR_RATE（默认 0）
 
 结果写入 reports/bench.md（api 服务把 ./reports 挂进容器）。
+宿主机快捷入口：`make bench`（跑完自动把报告 cp 回本地 reports/）。
 """
 import math
 import os

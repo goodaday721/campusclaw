@@ -12,6 +12,8 @@
    且单次耗时低于 SLOW_QUERY_LIMIT_MS；
 3. 回滚测试 —— 事务内写入材料 + 知识条目后回滚，两张表的行数都不变，
    证明失败路径不会留下半条数据。
+
+宿主机快捷入口：`make check-db`。
 """
 import sys
 import time

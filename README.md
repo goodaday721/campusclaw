@@ -40,6 +40,9 @@ make verify
 # 七类核查（答辩与 CI 用，覆盖数据库/安全/性能/覆盖率 + 三层测试）
 make check
 
+# 性能报告同步回本地 reports/bench.md（P95 / 吞吐 / 失败率）
+make bench
+
 # push 到 GitHub 后由 Actions 自动执行同一套（.github/workflows/ci.yml），
 # 结果直接显示在提交旁，点开仓库 Actions 页即可查看每次运行的日志与报告。
 ```
