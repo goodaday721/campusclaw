@@ -18,6 +18,10 @@ venv/
 uploads/
 data/
 
+# 演示录屏走网盘，不进仓库
+*.mp4
+*.mov
+
 # Test / cache
 .pytest_cache/
 __pycache__/

@@ -1,12 +1,15 @@
 # 项目报告 · CampusClaw
 
 - 项目：CampusClaw——课程作业批改与答疑系统
-- 成员与分工：（按实际情况填写）
+- 成员与分工：武鑫垚
 - 仓库地址：https://github.com/goodaday721/campusclaw
 - 使用的 Harness：Trae（IDE 内 Agent，模型按实际填写）
 - 支撑记录目录：`reports/`（评审记录、三查记录、安全基线）
-- 演示录屏：（网盘下载地址，提交前填写）
-- 提交日期：2026-12-08
+- 演示录屏：（https://disk.pku.edu.cn/link/AA5602CD0AEA2440A4A1F7931F5181BF0B
+文件名：录屏演示12.9.mp4
+有效期限：2027-01-08 12:26
+提取码：0721）
+- 提交日期：2026-12-09
 
 ---
 
