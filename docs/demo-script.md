@@ -288,7 +288,7 @@ docker compose exec -T api python -m pytest -q
 |---|---|
 | 数据库核查（迁移 / 慢查询 / 回滚） | `3 PASS / 0 RED` |
 | 安全核查（密钥扫描 / 依赖审计 / 越权反例） | SEC-05 `PASS`，SEC-06 红（课程保留项） |
-| 性能压测（P95 阈值门禁） | P95 74.7ms，失败率 0 |
+| 性能压测（P95 阈值门禁） | P95 67.9ms，失败率 0 |
 | 单元测试与覆盖率（阈值 80%） | `210 passed`，86% |
 | 场景回归（e2e） | `82 passed` |
 | 接口回归（apitest） | `33 passed` |

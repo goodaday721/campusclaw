@@ -32,6 +32,15 @@ CampusClaw 面向高校课程的教师与助教，解决大班作业批改与答
 | `app/routes/api_audit.py` + `app/services/audit.py` | 审计七列落库与班级隔离查询（SEC-07 转绿） |
 | `app/repositories/` 全目录 | 13 个仓储模块，SQL 全参数化、按 id 读取带 `class_id` 作用域 |
 
+- 代码与规约之外的产出（四类，均可点开）：
+
+| 类别 | 具体产出 | 数量 / 位置 |
+|---|---|---|
+| 测试套件 | 单元用例、场景回归、接口回归 | `tests/` 210 例、`e2e_test.py` 82 项、`apitest/cases/` 33 脚本 |
+| 运维与核查脚本 | 一键启动、数据库核查、安全扫描、性能压测 | `scripts/bootstrap.sh`、`bootstrap.ps1`、`check_db.py`、`check_security.py`、`bench.py` |
+| CI 工作流 | push/PR 自动跑七类并上传报告产物 | `.github/workflows/ci.yml` |
+| 评审与风险报告 | 审核记录、风险清单、安全基线 | `reports/review-01.md`、`risk-authz.md`、`risk-concurrency.md`、`risk-transaction.md`、`security-baseline.md`、`security-precheck.md` |
+
 - 使用的 Harness：Trae（IDE 内 Agent，模型按实际填写）
 
 - 七类核查清单位置：`AGENTS.md` 为入口，`docs/standards/backend.md`、`docs/standards/security.md`、`docs/standards/testing.md`、`docs/standards/ai.md`、`docs/standards/ops.md`、`docs/standards/review.md` 分文件细化。每类的核查问题与检查手段如下：
@@ -124,7 +133,7 @@ docker compose exec -T api python apitest/run_all.py       # 33 passed
 make check
 docker compose exec -T api python scripts/check_db.py       # 3 PASS / 0 RED
 docker compose exec -T api python scripts/check_security.py # SEC-05 PASS，SEC-06 保留红项
-docker compose exec -T api python scripts/bench.py          # P95 74.7ms，123 req/s，失败率 0
+docker compose exec -T api python scripts/bench.py          # P95 67.9ms，135.9 req/s，失败率 0
 
 # OpenSpec 合规
 openspec validate --all --strict --no-interactive          # 0 failed
